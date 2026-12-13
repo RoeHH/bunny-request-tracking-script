@@ -81,6 +81,33 @@ script for you. See
 
 The `notes` table is created on startup with `CREATE TABLE IF NOT EXISTS`. Use
 migrations for anything beyond a demo.
+## Metrics retention
+
+The monthly retention job uses two Bunny Database tables:
+
+- `request_metrics_daily` stores daily counters.
+- `request_metrics_monthly` stores rolled-up monthly counters.
+
+The job runs on the first day of each month at 03:17 UTC through
+`.github/workflows/metrics-retention.yml`. It rolls up daily rows older than 90
+days and deletes those daily rows in the same database write batch. Monthly rows
+older than 24 months are deleted as well. The rollup uses additive upserts and is
+safe to retry after an interrupted run.
+
+Configure these GitHub Actions secrets before enabling the scheduled job:
+
+- `BUNNY_DATABASE_URL`
+- `BUNNY_DATABASE_AUTH_TOKEN`
+
+Run the same job manually with:
+
+```bash
+deno task metrics:rollup
+```
+
+The request collector must write the daily counters using the schema described
+by the `rollup-metrics.ts` script.
+
 
 ## Setup
 

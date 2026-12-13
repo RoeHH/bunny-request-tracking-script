@@ -1,0 +1,31 @@
+name: Metrics retention
+
+on:
+  schedule:
+    # Run after the first day has started in UTC so the previous month is closed.
+    - cron: "17 3 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: metrics-retention
+  cancel-in-progress: false
+
+jobs:
+  rollup:
+    name: Roll up and delete old metrics
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v7
+
+      - name: Setup Javascript
+        uses: ./.github/actions/setup-project
+
+      - name: Roll up metrics
+        env:
+          BUNNY_DATABASE_URL: ${{ secrets.BUNNY_DATABASE_URL }}
+          BUNNY_DATABASE_AUTH_TOKEN: ${{ secrets.BUNNY_DATABASE_AUTH_TOKEN }}
+        run: deno run --allow-env --allow-net scripts/rollup-metrics.ts
